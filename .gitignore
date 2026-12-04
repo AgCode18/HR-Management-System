@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment variables
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Generated Prisma
+backend/generated/prisma/
+
+# Next.js
+frontend/.next/
+frontend/out/
