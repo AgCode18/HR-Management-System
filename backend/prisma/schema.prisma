@@ -10,7 +10,7 @@ model User {
   id        Int       @id @default(autoincrement())
   email     String    @unique
   password  String
-  role      String    @default("HR")
+  role      String
   isActive  Boolean   @default(true)
   employee  Employee?
   createdAt DateTime  @default(now())
@@ -40,19 +40,86 @@ model Employee {
   employmentType String   @default("FULL_TIME")
   status         String   @default("ACTIVE")
 
-  departmentId Int?
-  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  departmentId    Int?
+  department      Department?      @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  salaryStructure SalaryStructure?
+  payrolls        Payroll[]
 
-  userId Int?  @unique
-  user   User? @relation(fields: [userId], references: [id])
+  userId        Int?           @unique
+  user          User?          @relation(fields: [userId], references: [id])
+  leaveRequests LeaveRequest[]
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  attendances     Attendance[]
   @@index([departmentId])
-  attendances Attendance[]
 }
 
+model LeaveRequest {
+  id         Int @id @default(autoincrement())
+  employeeId Int
+
+  leaveType String
+  startDate DateTime @db.Date
+  endDate   DateTime @db.Date
+  totalDays Int
+
+  reason       String
+  status       String  @default("PENDING")
+  adminComment String?
+
+  reviewedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@index([status])
+  @@index([startDate, endDate])
+}
+
+model SalaryStructure {
+  id                  Int      @id @default(autoincrement())
+  employeeId          Int      @unique
+  basicSalary         Decimal  @db.Decimal(12, 2)
+  hra                 Decimal  @default(0) @db.Decimal(12, 2)
+  conveyanceAllowance Decimal  @default(0) @db.Decimal(12, 2)
+  medicalAllowance    Decimal  @default(0) @db.Decimal(12, 2)
+  otherAllowance      Decimal  @default(0) @db.Decimal(12, 2)
+  pfDeduction         Decimal  @default(0) @db.Decimal(12, 2)
+  taxDeduction        Decimal  @default(0) @db.Decimal(12, 2)
+  effectiveFrom       DateTime @default(now()) @db.Date
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+}
+
+model Payroll {
+  id              Int       @id @default(autoincrement())
+  employeeId      Int
+  month           Int
+  year            Int
+  basicSalary     Decimal   @db.Decimal(12, 2)
+  totalAllowances Decimal   @default(0) @db.Decimal(12, 2)
+  totalDeductions Decimal   @default(0) @db.Decimal(12, 2)
+  grossSalary     Decimal   @db.Decimal(12, 2)
+  netSalary       Decimal   @db.Decimal(12, 2)
+  status          String    @default("DRAFT")
+  paymentDate     DateTime?
+  paymentMethod   String?
+  transactionRef  String?
+  notes           String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, month, year])
+  @@index([month, year])
+  @@index([status])
+}
 
 model Attendance {
   id         Int       @id @default(autoincrement())
